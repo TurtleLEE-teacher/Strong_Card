@@ -51,7 +51,10 @@ export const SAMSUNG_AMEX_BLUE: Card = {
   issuer: '삼성',
   name: '삼성카드 American Express Blue',
   shortName: 'Amex Blue',
-  last4: ['2055'],
+  // 2026-11 유효기간 갱신으로 번호가 바뀌었다. 앞이 지금 번호, 뒤가 갱신 전 번호다.
+  // 옛 번호를 지우면 갱신 전 거래가 '등록되지 않은 카드'가 되어 전월실적에서 빠진다.
+  // 카드 그림에는 첫 번호가 찍힌다.
+  last4: ['0794', '2055'],
   active: true,
   annualFee: 20_000,
   slot: 3,
