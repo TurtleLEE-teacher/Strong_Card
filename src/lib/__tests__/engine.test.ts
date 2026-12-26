@@ -52,8 +52,11 @@ function tx(partial: Partial<Transaction>): Transaction {
 // ---------------------------------------------------------------------------
 
 describe('카드 뒷4자리 매핑', () => {
-  it('6장 모두 고유한 뒷4자리를 가진다', () => {
-    expect(Object.keys(LAST4_TO_CARD_ID)).toHaveLength(6);
+  it('6장 모두 뒷4자리로 잡히고, 카드끼리 번호가 겹치지 않는다', () => {
+    // 갱신된 카드는 번호가 둘 이상일 수 있어 번호 개수가 아니라 카드 수로 센다.
+    expect(new Set(Object.values(LAST4_TO_CARD_ID)).size).toBe(6);
+    const all = Object.values(CARDS_BY_ID).flatMap((c) => c.last4);
+    expect(Object.keys(LAST4_TO_CARD_ID)).toHaveLength(all.length);
   });
 
   it('실제 카드 뒷4자리가 올바른 상품으로 매핑된다', () => {
