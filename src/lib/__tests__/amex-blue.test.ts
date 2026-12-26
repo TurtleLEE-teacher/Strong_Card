@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { CARDS_BY_ID } from '@/config/cards';
+import { CARDS_BY_ID, resolveCardIdByLast4 } from '@/config/cards';
 import { buildSnapshot } from '@/lib/engine/snapshot';
 import type { Transaction } from '@/lib/types';
 
@@ -131,5 +131,44 @@ describe('대상점이 약관 열거대로 좁혀져 있다', () => {
     for (const cvs of ['CU 역삼점', 'GS25 강남점', '세븐일레븐 서초점', '이마트24 논현점']) {
       expect(benefitFor(cvs, 10_000), cvs).toBe(700); // 7%
     }
+  });
+});
+
+describe('갱신으로 번호가 바뀌어도 실적이 이어진다', () => {
+  // 2026-11, 갱신 카드 번호를 등록하지 않아 새 번호 결제가 전부 '미매핑'이 됐다.
+  // 12월 화면은 지난달 실적을 덜 세고 이번 달 실적을 0원으로 보여줬다.
+  const [now, old] = card.last4;
+  const by = (last4: string, amount: number, day: string): Transaction => ({
+    ...tx('아무데나', amount, day),
+    last4,
+    cardId: resolveCardIdByLast4(last4),
+  });
+
+  it('지금 번호와 갱신 전 번호가 모두 이 카드로 잡힌다', () => {
+    expect(resolveCardIdByLast4(now)).toBe(card.id);
+    expect(resolveCardIdByLast4(old)).toBe(card.id);
+  });
+
+  it('지난달에 두 번호로 나눠 쓴 금액을 합쳐 구간을 정한다', () => {
+    const snap = buildSnapshot(
+      card,
+      [by(old, 600_000, '2026-06-10'), by(now, 300_000, '2026-06-25')],
+      '2026-07',
+    );
+    expect(snap.previousSpend).toBe(900_000);
+    expect(snap.appliedTier?.threshold).toBe(900_000);
+  });
+});
+
+describe('지자체 세입금은 실적이 아니다', () => {
+  // 약관: 전월 이용금액 산정 시 국세/지방세/공과금 제외.
+  it('앱으로 낸 세입금은 공과금으로 빠진다', () => {
+    const snap = buildSnapshot(
+      card,
+      [tx('지자체세입금(앱', 100_000, '2026-07-10'), tx('아무데나', 50_000, '2026-07-11')],
+      '2026-07',
+    );
+    expect(snap.currentSpend).toBe(50_000);
+    expect(snap.exclusions.find((e) => e.verdict === '제외-공과금')?.amount).toBe(100_000);
   });
 });
